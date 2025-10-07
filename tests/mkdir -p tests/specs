@@ -1,0 +1,86 @@
+// tests/pages/LoginPage.ts
+import { Page } from '@playwright/test';
+
+export class LoginPage {
+  constructor(private page: Page) {}
+
+  async goto() {
+    await this.page.goto('/');
+  }
+
+  async login(username: string, password: string) {
+    await this.page.fill('#user-name', username);
+    await this.page.fill('#password', password);
+    await this.page.click('#login-button');
+  }
+}
+
+
+
+// tests/specs/login.spec.ts
+import { test, expect } from '@playwright/test';
+import { LoginPage } from '../pages/LoginPage';
+
+test('Login with valid credentials', async ({ page }) => {
+  const login = new LoginPage(page);
+  await login.goto();
+  await login.login('standard_user', 'secret_sauce');
+  await expect(page).toHaveURL(/inventory/);
+});
+
+
+// tests/specs/sorting.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('Sort products by price low to high', async ({ page }) => {
+  await page.goto('/');
+  await page.fill('#user-name', 'standard_user');
+  await page.fill('#password', 'secret_sauce');
+  await page.click('#login-button');
+
+  await page.selectOption('.product_sort_container', 'lohi');
+
+  const prices = await page.$$eval('.inventory_item_price', els =>
+    els.map(e => parseFloat(e.textContent!.replace('$', '')))
+  );
+
+  const sorted = [...prices].sort((a, b) => a - b);
+  expect(prices).toEqual(sorted);
+});
+
+// tests/specs/add-products.spec.ts
+import { PlaywrightTestProject,  } from '@playwright/test';
+
+test('Add products to cart', async ({ page }) => {
+  await page.goto('/');
+  await page.fill('#user-name', 'standard_user');
+  await page.fill('#password', 'secret_sauce');
+  await page.click('#login-button');
+
+  await page.click('text=Add to cart', { strict: false });
+
+  const cartCount = await page.locator('.shopping_cart_badge').innerText();
+  expect(parseInt(cartCount)).toBeGreaterThan(0);
+});
+
+// tests/specs/checkout-form.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('Complete checkout form', async ({ page }) => {
+  await page.goto('/');
+  await page.fill('#user-name', 'standard_user');
+  await page.fill('#password', 'secret_sauce');
+  await page.click('#login-button');
+
+  await page.click('text=Add to cart');
+  await page.click('.shopping_cart_link');
+  await page.click('#checkout');
+
+  await page.fill('#first-name', 'Ahmed');
+  await page.fill('#last-name', 'Ali');
+  await page.fill('#postal-code', '12345');
+  await page.click('#continue');
+
+  await expect(page).toHaveURL(/checkout-step-two/);
+});
+
